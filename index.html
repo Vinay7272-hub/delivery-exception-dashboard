@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delivery Exception Management Dashboard | GreyAtom Logistics</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-badge">GreyAtom Logistics</span>
+      <h1>Delivery Exception Management Dashboard</h1>
+    </div>
+    <div class="summary-stats" aria-label="Issue Summary">
+      <div class="stat-box">
+        <span class="stat-label">Open Issues</span>
+        <span id="openCount" class="stat-value">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Resolved Issues</span>
+        <span id="resolvedCount" class="stat-value">0</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Section 1: Delivery Exception Form -->
+    <section class="card form-section" aria-labelledby="formHeading">
+      <h2 id="formHeading">Log Delivery Exception</h2>
+      <form id="exceptionForm" novalidate>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="deliveryId">Delivery ID <span class="req">*</span></label>
+            <input
+              type="text"
+              id="deliveryId"
+              name="deliveryId"
+              placeholder="e.g., DEL-10482"
+              required
+            />
+            <small class="error-msg" id="deliveryIdError"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="customerName">Customer Name <span class="req">*</span></label>
+            <input
+              type="text"
+              id="customerName"
+              name="customerName"
+              placeholder="e.g., Priya Kulkarni"
+              required
+            />
+            <small class="error-msg" id="customerNameError"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="issueType">Issue Type <span class="req">*</span></label>
+            <select id="issueType" name="issueType" required>
+              <option value="">-- Select Issue Type --</option>
+              <option value="Address Not Found">Address Not Found</option>
+              <option value="Customer Not Available">Customer Not Available</option>
+              <option value="Payment Issue">Payment Issue</option>
+              <option value="Package Damaged">Package Damaged</option>
+            </select>
+            <small class="error-msg" id="issueTypeError"></small>
+          </div>
+
+          <div class="form-group">
+            <fieldset class="priority-group">
+              <legend>Priority <span class="req">*</span></legend>
+              <div class="radio-options">
+                <label class="radio-label">
+                  <input type="radio" name="priority" value="Low" /> Low
+                </label>
+                <label class="radio-label">
+                  <input type="radio" name="priority" value="Medium" /> Medium
+                </label>
+                <label class="radio-label">
+                  <input type="radio" name="priority" value="High" /> High
+                </label>
+              </div>
+              <small class="error-msg" id="priorityError"></small>
+            </fieldset>
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="notes">Notes (Optional)</label>
+          <textarea
+            id="notes"
+            name="notes"
+            rows="2"
+            placeholder="Add operational context, landmark details, or delivery attempt notes..."
+          ></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Submit Exception</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Section 2 & 4: Filters + Exceptions Dashboard Table -->
+    <section class
