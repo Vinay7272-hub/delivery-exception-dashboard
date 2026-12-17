@@ -1,213 +1,171 @@
-const STORAGE_KEY = "greyatom_delivery_exceptions_v1";
+// Get HTML elements
 
-let exceptions = [];
+let form = document.getElementById("exceptionForm");
+let tableBody = document.getElementById("tableBody");
 
-const form = document.getElementById("exceptionForm");
-const deliveryIdInput = document.getElementById("deliveryId");
-const customerNameInput = document.getElementById("customerName");
-const issueTypeInput = document.getElementById("issueType");
-const notesInput = document.getElementById("notes");
+let openCount = document.getElementById("openCount");
+let resolvedCount = document.getElementById("resolvedCount");
 
-const deliveryIdError = document.getElementById("deliveryIdError");
-const customerNameError = document.getElementById("customerNameError");
-const issueTypeError = document.getElementById("issueTypeError");
-const priorityError = document.getElementById("priorityError");
+let filterIssue = document.getElementById("filterIssueType");
+let filterStatus = document.getElementById("filterStatus");
 
-const filterIssueType = document.getElementById("filterIssueType");
-const filterStatus = document.getElementById("filterStatus");
-const tableBody = document.getElementById("exceptionsTableBody");
-const openCountEl = document.getElementById("openCount");
-const resolvedCountEl = document.getElementById("resolvedCount");
+// Store all delivery issues
 
-function loadExceptions() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    exceptions = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(exceptions)) {
-      exceptions = [];
-    }
-  } catch (err) {
-    exceptions = [];
-  }
-}
+let issues = [];
 
-function saveExceptions() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(exceptions));
-}
+// Submit form
 
-function getSelectedPriority() {
-  const checked = document.querySelector('input[name="priority"]:checked');
-  return checked ? checked.value : "";
-}
+form.addEventListener("submit", function(event) {
 
-function clearErrors() {
-  deliveryIdError.textContent = "";
-  customerNameError.textContent = "";
-  issueTypeError.textContent = "";
-  priorityError.textContent = "";
-}
+    event.preventDefault();
 
-function validateForm(deliveryId, customerName, issueType, priority) {
-  clearErrors();
-  let isValid = true;
+    let deliveryId = document.getElementById("deliveryId").value.trim();
+    let customer = document.getElementById("customerName").value.trim();
+    let issue = document.getElementById("issueType").value;
+    let notes = document.getElementById("notes").value.trim();
 
-  if (!deliveryId) {
-    deliveryIdError.textContent = "Delivery ID is required.";
-    isValid = false;
-  }
-
-  if (!customerName) {
-    customerNameError.textContent = "Customer Name is required.";
-    isValid = false;
-  }
-
-  if (!issueType) {
-    issueTypeError.textContent = "Please select an Issue Type.";
-    isValid = false;
-  }
-
-  if (!priority) {
-    priorityError.textContent = "Please select a Priority level.";
-    isValid = false;
-  }
-
-  return isValid;
-}
-
-function escapeHTML(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function getPriorityBadgeClass(priority) {
-  if (priority === "High") return "badge priority-high";
-  if (priority === "Medium") return "badge priority-medium";
-  return "badge priority-low";
-}
-
-function getStatusBadgeClass(status) {
-  return status === "Resolved" ? "badge status-resolved" : "badge status-open";
-}
-
-function updateSummaryCounts() {
-  const openTotal = exceptions.filter((item) => item.status === "Open").length;
-  const resolvedTotal = exceptions.filter((item) => item.status === "Resolved").length;
-
-  openCountEl.textContent = openTotal;
-  resolvedCountEl.textContent = resolvedTotal;
-}
-
-function getFilteredExceptions() {
-  const selectedIssue = filterIssueType.value;
-  const selectedStatus = filterStatus.value;
-
-  return exceptions.filter((item) => {
-    const matchesIssue = selectedIssue === "All" || item.issueType === selectedIssue;
-    const matchesStatus = selectedStatus === "All" || item.status === selectedStatus;
-    return matchesIssue && matchesStatus;
-  });
-}
-
-function renderTable() {
-  const filtered = getFilteredExceptions();
-  tableBody.innerHTML = "";
-
-  if (filtered.length === 0) {
-    const row = document.createElement("tr");
-    row.innerHTML = `<td colspan="7" class="empty-row">No delivery exceptions match the current filter.</td>`;
-    tableBody.appendChild(row);
-    return;
-  }
-
-  filtered.forEach((item) => {
-    const row = document.createElement("tr");
-    const resolveButtonHTML =
-      item.status === "Open"
-        ? `<button type="button" class="btn btn-resolve" data-action="resolve" data-id="${escapeHTML(item.id)}">Mark Resolved</button>`
-        : "";
-
-    row.innerHTML = `
-      <td><strong>${escapeHTML(item.deliveryId)}</strong></td>
-      <td>${escapeHTML(item.customerName)}</td>
-      <td>${escapeHTML(item.issueType)}</td>
-      <td><span class="${getPriorityBadgeClass(item.priority)}">${escapeHTML(item.priority)}</span></td>
-      <td><span class="${getStatusBadgeClass(item.status)}">${escapeHTML(item.status)}</span></td>
-      <td>${item.notes ? escapeHTML(item.notes) : "-"}</td>
-      <td>
-        <div class="action-group">
-          ${resolveButtonHTML}
-          <button type="button" class="btn btn-delete" data-action="delete" data-id="${escapeHTML(item.id)}">Delete</button>
-        </div>
-      </td>
-    `;
-
-    tableBody.appendChild(row);
-  });
-}
-
-function renderDashboard() {
-  updateSummaryCounts();
-  renderTable();
-}
-
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-
-  const deliveryId = deliveryIdInput.value.trim();
-  const customerName = customerNameInput.value.trim();
-  const issueType = issueTypeInput.value;
-  const priority = getSelectedPriority();
-  const notes = notesInput.value.trim();
-
-  if (!validateForm(deliveryId, customerName, issueType, priority)) {
-    return;
-  }
-
-  const newException = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    deliveryId,
-    customerName,
-    issueType,
-    priority,
-    status: "Open",
-    notes
-  };
-
-  exceptions.unshift(newException);
-  saveExceptions();
-  renderDashboard();
-
-  form.reset();
-  clearErrors();
-  deliveryIdInput.focus();
-});
-
-tableBody.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-action]");
-  if (!button) return;
-
-  const action = button.dataset.action;
-  const id = button.dataset.id;
-
-  if (action === "resolve") {
-    exceptions = exceptions.map((item) =>
-      item.id === id ? { ...item, status: "Resolved" } : item
+    let priority = document.querySelector(
+        'input[name="priority"]:checked'
     );
-    saveExceptions();
-    renderDashboard();
-  } else if (action === "delete") {
-    exceptions = exceptions.filter((item) => item.id !== id);
-    saveExceptions();
-    renderDashboard();
-  }
+
+    if (deliveryId === "" || customer === "" ||
+        issue === "" || priority === null) {
+
+        alert("Please fill all required fields.");
+        return;
+    }
+
+    let newIssue = {
+        id: Date.now(),
+        deliveryId: deliveryId,
+        customer: customer,
+        issue: issue,
+        priority: priority.value,
+        notes: notes,
+        status: "Open"
+    };
+
+    issues.push(newIssue);
+
+    form.reset();
+
+    showIssues();
+
 });
 
-filterIssueType.addEventListener("change", renderTable);
-filterStatus.addEventListener("change", renderTable);
+// Display issues
 
-loadExceptions();
-renderDashboard();
+function showIssues() {
+
+    tableBody.innerHTML = "";
+
+    let open = 0;
+    let resolved = 0;
+
+    for (let i = 0; i < issues.length; i++) {
+
+        if (issues[i].status === "Open") {
+            open++;
+        } else {
+            resolved++;
+        }
+
+        let issueType = filterIssue.value;
+        let statusType = filterStatus.value;
+
+        if ((issueType === "All" ||
+             issueType === issues[i].issue) &&
+            (statusType === "All" ||
+             statusType === issues[i].status)) {
+
+            let row = document.createElement("tr");
+
+            if (issues[i].status === "Resolved") {
+                row.classList.add("resolved-row");
+            }
+
+            let data = [
+                issues[i].deliveryId,
+                issues[i].customer,
+                issues[i].issue,
+                issues[i].priority,
+                issues[i].status,
+                issues[i].notes || "-"
+            ];
+
+            for (let j = 0; j < data.length; j++) {
+
+                let cell = document.createElement("td");
+                cell.textContent = data[j];
+
+                row.appendChild(cell);
+            }
+
+            let actionCell = document.createElement("td");
+
+            let resolveButton = document.createElement("button");
+            resolveButton.textContent = "Resolve";
+            resolveButton.classList.add("resolve");
+            resolveButton.dataset.id = issues[i].id;
+
+            if (issues[i].status === "Resolved") {
+                resolveButton.disabled = true;
+            }
+
+            let deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.classList.add("delete");
+            deleteButton.dataset.id = issues[i].id;
+
+            actionCell.appendChild(resolveButton);
+            actionCell.appendChild(deleteButton);
+
+            row.appendChild(actionCell);
+
+            tableBody.appendChild(row);
+        }
+    }
+
+    openCount.textContent = open;
+    resolvedCount.textContent = resolved;
+
+}
+
+// Resolve and Delete buttons
+
+tableBody.addEventListener("click", function(event) {
+
+    let id = Number(event.target.dataset.id);
+
+    if (event.target.classList.contains("resolve")) {
+
+        for (let i = 0; i < issues.length; i++) {
+
+            if (issues[i].id === id) {
+                issues[i].status = "Resolved";
+            }
+        }
+
+        showIssues();
+    }
+
+    if (event.target.classList.contains("delete")) {
+
+        let answer = confirm("Are you sure you want to delete?");
+
+        if (answer === true) {
+
+            issues = issues.filter(function(item) {
+                return item.id !== id;
+            });
+
+            showIssues();
+        }
+    }
+
+});
+
+// Filter issues
+
+filterIssue.addEventListener("change", showIssues);
+filterStatus.addEventListener("change", showIssues);
